@@ -28,7 +28,7 @@ if(CONFIG_FSUTILS_TINYCBOR_LIB)
   set(TINYCBOR_DIR ${CMAKE_CURRENT_LIST_DIR}/tinycbor)
 
   if(NOT EXISTS ${TINYCBOR_DIR})
-    set(TINYCBOR_VERSION 3cba6b11aaa0f6f674cd56ebaa573c4b65f71ee7)
+    set(TINYCBOR_VERSION c0aad2fb2137a31b9845fbaae3653540c410f215)
     set(TINYCBOR_URL
         https://github.com/intel/tinycbor/archive/${TINYCBOR_VERSION}.zip)
     file(DOWNLOAD ${TINYCBOR_URL} ${CMAKE_CURRENT_LIST_DIR}/tinycbor.zip)
@@ -42,7 +42,7 @@ if(CONFIG_FSUTILS_TINYCBOR_LIB)
   # Flags
   # ############################################################################
 
-  set(CFLAGS -std=c99)
+  set(CFLAGS -std=c99 -DCBOR_NO_HALF_FLOAT_TYPE)
 
   # ############################################################################
   # Sources
@@ -66,7 +66,10 @@ if(CONFIG_FSUTILS_TINYCBOR_LIB)
   # Include Directory
   # ############################################################################
 
-  set(INCDIR ${CMAKE_CURRENT_LIST_DIR})
+  # cbortojson.c's "#include <memory.h>" means TinyCBOR's own, not the
+  # toolchain's; without this on the path picolibc/newlib's wins instead.
+
+  set(INCDIR ${CMAKE_CURRENT_LIST_DIR} ${TINYCBOR_DIR})
 
   # ############################################################################
   # Library Configuration
@@ -76,5 +79,10 @@ if(CONFIG_FSUTILS_TINYCBOR_LIB)
   target_sources(tinycbor PRIVATE ${CSRCS})
   target_include_directories(tinycbor PRIVATE ${INCDIR})
   target_compile_options(tinycbor PRIVATE ${CFLAGS})
+
+  set_property(
+    TARGET nuttx
+    APPEND
+    PROPERTY NUTTX_INCLUDE_DIRECTORIES ${CMAKE_CURRENT_LIST_DIR})
 
 endif()
